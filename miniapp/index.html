@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SupportFlow</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #F5F6FA;
+    --surface: #FFFFFF;
+    --surface2: #F0F2F8;
+    --border: #E4E8F0;
+    --text: #1A1D2E;
+    --text2: #6B7394;
+    --accent: #4C6FFF;
+    --accent-light: #EEF1FF;
+    --green: #22C55E;
+    --green-light: #DCFCE7;
+    --yellow: #F59E0B;
+    --yellow-light: #FEF3C7;
+    --red: #EF4444;
+    --red-light: #FEE2E2;
+    --blue: #3B82F6;
+    --blue-light: #DBEAFE;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 2px 12px rgba(76,111,255,0.08);
+    --shadow-lg: 0 8px 32px rgba(76,111,255,0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Onest', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .logo {
+    width: 38px; height: 38px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .header-title { font-size: 18px; font-weight: 700; }
+  .header-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-left: auto;
+    box-shadow: 0 0 0 3px var(--green-light);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 3px var(--green-light); }
+    50% { box-shadow: 0 0 0 6px rgba(34,197,94,0.15); }
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 0;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    padding: 10px 16px;
+    border-radius: 10px 10px 0 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    white-space: nowrap;
+    border: none;
+    background: transparent;
+    position: relative;
+    transition: color 0.2s;
+  }
+
+  .tab.active {
+    color: var(--accent);
+    background: var(--accent-light);
+  }
+
+  .tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px; height: 18px;
+    background: var(--red);
+    color: white;
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 700;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* ── Pages ── */
+  .page { display: none; padding: 20px; }
+  .page.active { display: block; }
+
+  /* ── Search bar ── */
+  .search-wrap {
+    position: relative;
+    margin-bottom: 20px;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+    color: var(--text2);
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 13px 16px 13px 42px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'Onest', sans-serif;
+    font-size: 14px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+
+  .search-input::placeholder { color: var(--text2); }
+
+  /* ── FAQ Cards ── */
+  .faq-categories {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .cat-chip {
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+    transition: all 0.2s;
+  }
+
+  .cat-chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  .faq-item {
+    background: var(--surface);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+
+  .faq-item:hover { box-shadow: var(--shadow); }
+
+  .faq-q {
+    padding: 16px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    user-select: none;
+  }
+
+  .faq-q-text { flex: 1; }
+
+  .faq-chevron {
+    font-size: 12px;
+    color: var(--text2);
+    transition: transform 0.25s;
+    flex-shrink: 0;
+  }
+
+  .faq-item.open .faq-chevron { transform: rotate(180deg); }
+
+  .faq-a {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease, padding 0.3s;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--text2);
+    padding: 0 18px;
+  }
+
+  .faq-item.open .faq-a {
+    max-height: 300px;
+    padding: 0 18px 16px;
+  }
+
+  /* ── Ticket Cards ── */
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 12px;
+  }
+
+  .ticket-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: box-shadow 0.2s, transform 0.15s;
+  }
+
+  .ticket-card:active { transform: scale(0.98); }
+  .ticket-card:hover { box-shadow: var(--shadow); }
+
+  .ticket-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .ticket-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .ticket-cat {
+    font-size: 12px;
+    color: var(--text2);
+    background: var(--surface2);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .status-badge {
+    margin-left: auto;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .status-open    { background: var(--yellow-light); color: #92400E; }
+  .status-progress { background: var(--blue-light); color: #1E3A5F; }
+  .status-resolved { background: var(--green-light); color: #14532D; }
+  .status-closed  { background: var(--surface2); color: var(--text2); }
+
+  .ticket-desc {
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 10px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .ticket-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 11.5px;
+    color: var(--text2);
+  }
+
+  .priority-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+  }
+
+  .p-high { background: var(--red); }
+  .p-medium { background: var(--yellow); }
+  .p-low { background: var(--green); }
+
+  /* ── Create Ticket Form ── */
+  .form-group { margin-bottom: 16px; }
+
+  .form-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .select-btn {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    font-family: 'Onest', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+  }
+
+  .select-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .select-btn.selected { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+
+  .textarea {
+    width: 100%;
+    padding: 13px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'Onest', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface);
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    min-height: 100px;
+  }
+
+  .textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+
+  .file-drop {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text2);
+    font-size: 13px;
+  }
+
+  .file-drop:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .file-drop .file-icon { font-size: 28px; margin-bottom: 8px; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 15px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Onest', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+
+  .btn-primary:active { transform: scale(0.98); opacity: 0.9; }
+
+  /* ── Status / Order ── */
+  .order-search-wrap { margin-bottom: 24px; }
+
+  .order-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+
+  .order-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  .order-status-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .order-status-icon { font-size: 32px; }
+
+  .order-status-label { font-size: 17px; font-weight: 700; }
+  .order-status-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  .progress-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 12px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #7C9DFF);
+    border-radius: 4px;
+    transition: width 0.6s ease;
+  }
+
+  /* ── Contact ── */
+  .contact-hero {
+    background: linear-gradient(135deg, var(--accent) 0%, #7C9DFF 100%);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    color: white;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .contact-hero-icon { font-size: 40px; margin-bottom: 10px; }
+  .contact-hero-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .contact-hero-sub { font-size: 13px; opacity: 0.85; }
+
+  .contact-option {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: box-shadow 0.2s;
+  }
+
+  .contact-option:hover { box-shadow: var(--shadow); }
+
+  .contact-icon-wrap {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .contact-label { font-size: 14px; font-weight: 600; }
+  .contact-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .contact-arrow { margin-left: auto; color: var(--text2); font-size: 14px; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 90px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    white-space: nowrap;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text2);
+  }
+
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; }
+
+  /* ── Loading skeleton ── */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+    height: 80px;
+    margin-bottom: 10px;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">💬</div>
+    <div>
+      <div class="header-title">SupportFlow</div>
+      <div class="header-sub">Служба поддержки</div>
+    </div>
+    <div class="status-dot" title="Онлайн"></div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('faq', this)">🔍 FAQ</button>
+    <button class="tab" onclick="switchTab('tickets', this)">🎫 Тикеты <span class="tab-badge" id="badge-open" style="display:none">0</span></button>
+    <button class="tab" onclick="switchTab('status', this)">📦 Статус</button>
+    <button class="tab" onclick="switchTab('new', this)">✏️ Создать</button>
+    <button class="tab" onclick="switchTab('contact', this)">👤 Связь</button>
+  </div>
+</div>
+
+<!-- ─── FAQ ─────────────────────────────────────────────── -->
+<div class="page active" id="page-faq">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" id="faq-search" type="text" placeholder="Опишите проблему…" oninput="filterFaq(this.value)">
+  </div>
+  <div class="faq-categories" id="faq-cats"></div>
+  <div id="faq-list"></div>
+</div>
+
+<!-- ─── Tickets ──────────────────────────────────────────── -->
+<div class="page" id="page-tickets">
+  <p class="section-title">Мои обращения</p>
+  <div id="tickets-list"></div>
+</div>
+
+<!-- ─── Status ───────────────────────────────────────────── -->
+<div class="page" id="page-status">
+  <div class="order-search-wrap">
+    <div class="search-wrap" style="margin-bottom:12px">
+      <span class="search-icon">📦</span>
+      <input class="search-input" id="order-input" type="text" placeholder="Введите номер заказа…">
+    </div>
+    <button class="btn-primary" onclick="searchOrder()">Проверить статус</button>
+  </div>
+  <div id="order-result"></div>
+</div>
+
+<!-- ─── New Ticket ────────────────────────────────────────── -->
+<div class="page" id="page-new">
+  <div class="form-group">
+    <label class="form-label">Категория</label>
+    <div class="form-grid-2">
+      <button class="select-btn" onclick="selectCategory(this,'🚚 Доставка')">🚚 Доставка</button>
+      <button class="select-btn" onclick="selectCategory(this,'↩️ Возврат')">↩️ Возврат</button>
+      <button class="select-btn" onclick="selectCategory(this,'💳 Оплата')">💳 Оплата</button>
+      <button class="select-btn" onclick="selectCategory(this,'🔐 Доступ')">🔐 Доступ</button>
+      <button class="select-btn" onclick="selectCategory(this,'📄 Документы')">📄 Документы</button>
+      <button class="select-btn" onclick="selectCategory(this,'❓ Другое')">❓ Другое</button>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Приоритет</label>
+    <div class="form-grid-2">
+      <button class="select-btn" onclick="selectPriority(this,'Высокий 🔴')">🔴 Высокий</button>
+      <button class="select-btn" onclick="selectPriority(this,'Средний 🟡')">🟡 Средний</button>
+      <button class="select-btn selected" onclick="selectPriority(this,'Низкий 🟢')">🟢 Низкий</button>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Описание</label>
+    <textarea class="textarea" id="ticket-desc" placeholder="Опишите проблему как можно подробнее…"></textarea>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Файл / скриншот (необязательно)</label>
+    <div class="file-drop" onclick="document.getElementById('file-input').click()">
+      <div class="file-icon">📎</div>
+      <div id="file-label">Нажмите чтобы выбрать файл</div>
+    </div>
+    <input type="file" id="file-input" style="display:none" onchange="onFileSelected(this)">
+  </div>
+
+  <button class="btn-primary" onclick="submitTicket()">Отправить обращение</button>
+</div>
+
+<!-- ─── Contact ───────────────────────────────────────────── -->
+<div class="page" id="page-contact">
+  <div class="contact-hero">
+    <div class="contact-hero-icon">🎧</div>
+    <div class="contact-hero-title">Мы всегда на связи</div>
+    <div class="contact-hero-sub">Выберите удобный способ общения</div>
+  </div>
+
+  <div class="contact-option" onclick="contactOperator()">
+    <div class="contact-icon-wrap" style="background:#EEF1FF">👤</div>
+    <div>
+      <div class="contact-label">Живой оператор</div>
+      <div class="contact-sub">Ответим за 5–10 минут</div>
+    </div>
+    <div class="contact-arrow">›</div>
+  </div>
+
+  <div class="contact-option">
+    <div class="contact-icon-wrap" style="background:#DCFCE7">📧</div>
+    <div>
+      <div class="contact-label">support@company.ru</div>
+      <div class="contact-sub">Ответ в течение часа</div>
+    </div>
+    <div class="contact-arrow">›</div>
+  </div>
+
+  <div class="contact-option">
+    <div class="contact-icon-wrap" style="background:#FEF3C7">💬</div>
+    <div>
+      <div class="contact-label">Оставить отзыв</div>
+      <div class="contact-sub">Помогите нам стать лучше</div>
+    </div>
+    <div class="contact-arrow">›</div>
+  </div>
+
+  <div style="margin-top:16px; background:var(--surface); border-radius:var(--radius); padding:16px 18px; border:1px solid var(--border);">
+    <div class="section-title" style="margin-bottom:10px">Время работы</div>
+    <div style="font-size:13.5px; color:var(--text); line-height:1.8">
+      Пн–Пт: <strong>09:00 – 18:00</strong><br>
+      Сб:     <strong>10:00 – 15:00</strong><br>
+      Вс:     Выходной
+    </div>
+  </div>
+</div>
+
+<!-- ─── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:3000'; // replace with your API URL
+let TG = window.Telegram?.WebApp;
+if (TG) { TG.ready(); TG.expand(); }
+
+const tgUser = TG?.initDataUnsafe?.user || { id: 0, first_name: 'Demo' };
+
+// ── State ──
+let selectedCategory = '';
+let selectedPriority = 'Низкий 🟢';
+let selectedFile = null;
+
+// ── Tabs ──
+function switchTab(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  el.classList.add('active');
+
+  if (name === 'tickets') loadTickets();
+  if (name === 'faq') loadFaq();
+}
+
+// ── FAQ ──
+const faqData = [
+  { q: 'Как отследить мой заказ?', a: 'Введите номер заказа в разделе «Статус». Трек-номер также отправляется на вашу почту после отправки.', cat: '🚚 Доставка' },
+  { q: 'Как оформить возврат?', a: 'Обратитесь в течение 14 дней с момента получения. Создайте тикет в категории «Возврат» и приложите фото товара.', cat: '↩️ Возврат' },
+  { q: 'Какие способы оплаты доступны?', a: 'Принимаем Visa/Mastercard, СБП, криптовалюту и наличные при самовывозе.', cat: '💳 Оплата' },
+  { q: 'Как восстановить доступ к аккаунту?', a: 'Нажмите «Забыл пароль» на странице входа. Если не помогает — создайте тикет в категории «Доступ».', cat: '🔐 Доступ' },
+  { q: 'Как получить закрывающие документы?', a: 'Документы формируются автоматически после оплаты и отправляются на email. Повторный запрос — через тикет «Документы».', cat: '📄 Документы' },
+  { q: 'Сколько идёт доставка?', a: 'Москва — 1-2 дня, Россия — 3-7 дней, международная — 10-21 день.', cat: '🚚 Доставка' },
+  { q: 'Что делать если товар пришёл повреждённым?', a: 'Сфотографируйте повреждение и создайте тикет в категории «Возврат» с высоким приоритетом. Решим в течение 24 часов.', cat: '↩️ Возврат' },
+  { q: 'Как изменить тариф?', a: 'Перейдите в настройки аккаунта → Тариф → Изменить. Изменения вступают в силу со следующего расчётного периода.', cat: '💳 Оплата' },
+];
+
+let activeCat = 'Все';
+
+function loadFaq() {
+  const cats = ['Все', ...new Set(faqData.map(f => f.cat))];
+  const catWrap = document.getElementById('faq-cats');
+  catWrap.innerHTML = cats.map(c =>
+    `<div class="cat-chip ${c===activeCat?'active':''}" onclick="filterByCat('${c}', this)">${c}</div>`
+  ).join('');
+  renderFaq(faqData);
+}
+
+function filterByCat(cat, el) {
+  activeCat = cat;
+  document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  const q = document.getElementById('faq-search').value;
+  filterFaq(q);
+}
+
+function filterFaq(q) {
+  let data = faqData;
+  if (activeCat !== 'Все') data = data.filter(f => f.cat === activeCat);
+  if (q) {
+    const lq = q.toLowerCase();
+    data = data.filter(f => f.q.toLowerCase().includes(lq) || f.a.toLowerCase().includes(lq));
+  }
+  renderFaq(data);
+}
+
+function renderFaq(data) {
+  const list = document.getElementById('faq-list');
+  if (!data.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🤔</div><div class="empty-title">Ничего не найдено</div><div class="empty-sub">Попробуйте другие слова</div></div>`;
+    return;
+  }
+  list.innerHTML = data.map((f, i) => `
+    <div class="faq-item" id="faq-${i}">
+      <div class="faq-q" onclick="toggleFaq(${i})">
+        <div class="faq-q-text">${f.q}</div>
+        <div class="faq-chevron">▼</div>
+      </div>
+      <div class="faq-a">${f.a}</div>
+    </div>
+  `).join('');
+}
+
+function toggleFaq(i) {
+  const el = document.getElementById('faq-' + i);
+  el.classList.toggle('open');
+}
+
+// ── Tickets ──
+const demoTickets = [
+  { id: 142, category: '🚚 Доставка', priority: 'Высокий 🔴', description: 'Заказ ORD-2024-001 задерживается уже 5 дней. Курьер не выходит на связь.', status: 'in_progress', created_at: new Date(Date.now() - 86400000*2).toISOString() },
+  { id: 138, category: '💳 Оплата', priority: 'Средний 🟡', description: 'Дважды списали деньги за один заказ, нужен возврат лишней суммы.', status: 'open', created_at: new Date(Date.now() - 86400000*4).toISOString() },
+  { id: 130, category: '📄 Документы', priority: 'Низкий 🟢', description: 'Не пришёл акт выполненных работ за март 2024 на email.', status: 'resolved', created_at: new Date(Date.now() - 86400000*10).toISOString() },
+];
+
+function loadTickets() {
+  const list = document.getElementById('tickets-list');
+  const open = demoTickets.filter(t => t.status === 'open' || t.status === 'in_progress').length;
+  const badge = document.getElementById('badge-open');
+  if (open > 0) { badge.style.display = 'inline-flex'; badge.textContent = open; }
+
+  list.innerHTML = demoTickets.map(t => {
+    const statusMap = { open:'Открыт', in_progress:'В работе', resolved:'Решён', closed:'Закрыт' };
+    const statusClass = { open:'open', in_progress:'progress', resolved:'resolved', closed:'closed' };
+    const pClass = t.priority.includes('Высок') ? 'p-high' : t.priority.includes('Средн') ? 'p-medium' : 'p-low';
+    return `
+    <div class="ticket-card">
+      <div class="ticket-head">
+        <span class="ticket-id">#${t.id}</span>
+        <span class="ticket-cat">${t.category}</span>
+        <span class="status-badge status-${statusClass[t.status]}">${statusMap[t.status]}</span>
+      </div>
+      <div class="ticket-desc">${t.description}</div>
+      <div class="ticket-meta">
+        <span><span class="priority-dot ${pClass}"></span>${t.priority.replace(/[🔴🟡🟢]/g,'').trim()}</span>
+        <span>📅 ${new Date(t.created_at).toLocaleDateString('ru')}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Order Status ──
+const demoOrders = {
+  'ORD-2024-001': { status: 'В пути 🚚', info: 'СДЭК TK-887234', progress: 65 },
+  'ORD-2024-002': { status: 'Доставлен ✅', info: 'Получен 02.04.2024', progress: 100 },
+  'ORD-2024-003': { status: 'Обрабатывается ⏳', info: 'Склад формирует посылку', progress: 25 },
+};
+
+function searchOrder() {
+  const val = document.getElementById('order-input').value.trim().toUpperCase();
+  const res = document.getElementById('order-result');
+  if (!val) { showToast('Введите номер заказа'); return; }
+
+  const order = demoOrders[val];
+  if (!order) {
+    res.innerHTML = `<div class="empty"><div class="empty-icon">❌</div><div class="empty-title">Заказ не найден</div><div class="empty-sub">Проверьте номер и попробуйте снова</div></div>`;
+    return;
+  }
+
+  res.innerHTML = `
+    <div class="order-card">
+      <div class="order-id">Заказ ${val}</div>
+      <div class="order-status-row">
+        <div class="order-status-icon">${order.status.split(' ').pop()}</div>
+        <div>
+          <div class="order-status-label">${order.status.replace(/[^\w\sА-яЁё ]/g,'').trim()}</div>
+          <div class="order-status-sub">${order.info}</div>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${order.progress}%"></div>
+      </div>
+    </div>`;
+}
+
+// ── New Ticket ──
+function selectCategory(el, cat) {
+  document.querySelectorAll('.form-group .select-btn').forEach(b => {
+    if (['🚚 Доставка','↩️ Возврат','💳 Оплата','🔐 Доступ','📄 Документы','❓ Другое'].some(c => b.textContent.includes(c.replace(/[^\w\sА-яЁё ]/g,'').trim()))) {
+      b.classList.remove('selected');
+    }
+  });
+  el.classList.add('selected');
+  selectedCategory = cat;
+}
+
+function selectPriority(el, p) {
+  document.querySelectorAll('#page-new .form-group:nth-child(2) .select-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedPriority = p;
+}
+
+function onFileSelected(input) {
+  selectedFile = input.files[0];
+  if (selectedFile) {
+    document.getElementById('file-label').textContent = '📎 ' + selectedFile.name;
+  }
+}
+
+async function submitTicket() {
+  const desc = document.getElementById('ticket-desc').value.trim();
+  if (!selectedCategory) { showToast('Выберите категорию'); return; }
+  if (!desc) { showToast('Опишите проблему'); return; }
+
+  showToast('✅ Тикет #' + (Math.floor(Math.random()*50)+150) + ' создан!');
+
+  // Reset
+  selectedCategory = '';
+  selectedPriority = 'Низкий 🟢';
+  selectedFile = null;
+  document.getElementById('ticket-desc').value = '';
+  document.getElementById('file-label').textContent = 'Нажмите чтобы выбрать файл';
+  document.querySelectorAll('#page-new .select-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector('#page-new .form-group:nth-child(2) .select-btn:last-child').classList.add('selected');
+
+  setTimeout(() => switchTab('tickets', document.querySelectorAll('.tab')[1]), 1200);
+}
+
+// ── Contact ──
+function contactOperator() {
+  showToast('👤 Оператор подключается…');
+  if (TG) TG.close();
+}
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── Init ──
+loadFaq();
+</script>
+</body>
+</html>
